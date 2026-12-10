@@ -94,6 +94,8 @@ const linksSource = createLiveSource<LiveLinksState>(
     let generation = 0;
     let currentUid: string | null = null;
     let initialised = false;
+    // Set on teardown: a late getSession()/setTimeout must not open a channel nobody closes.
+    let disposed = false;
 
     const dropChannel = () => {
       if (channel) void supabase.removeChannel(channel);
@@ -101,6 +103,7 @@ const linksSource = createLiveSource<LiveLinksState>(
     };
 
     const connect = async (uid: string | null) => {
+      if (disposed) return;
       const gen = ++generation;
       dropChannel();
       if (!uid) {
@@ -117,7 +120,7 @@ const linksSource = createLiveSource<LiveLinksState>(
       } catch {
         // The join below reports the failure through its status callback.
       }
-      if (gen !== generation) return;
+      if (disposed || gen !== generation) return;
 
       let joinedBefore = false;
       const filter = `user_id=eq.${uid}`;
@@ -163,12 +166,14 @@ const linksSource = createLiveSource<LiveLinksState>(
     };
 
     const adoptUser = (uid: string | null) => {
+      if (disposed) return;
       if (initialised && uid === currentUid) return; // token refresh: supabase-js updates the socket
       const userChanged = initialised;
       initialised = true;
       currentUid = uid;
       // Deferred: never call Supabase inside the auth callback (it holds the auth lock).
       setTimeout(() => {
+        if (disposed) return;
         void connect(uid);
         if (userChanged) refetchLinks(queryClient);
       }, 0);
@@ -216,6 +221,7 @@ const linksSource = createLiveSource<LiveLinksState>(
     });
 
     return () => {
+      disposed = true;
       generation += 1;
       subscription.unsubscribe();
       unsubscribeCache();
