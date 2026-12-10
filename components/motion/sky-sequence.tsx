@@ -4,7 +4,7 @@
 // (public/sky/seq/1..5.webp) so the clouds seem to drift. Spec: design/motion-spec.md.
 // - Ping-pong order (1→5→1) so the loop never jumps.
 // - The new frame fades in over the old one (old stays opaque), so brightness never dips.
-// - The whole layer drifts sideways (±4%) on a 45s mirrored loop; transform + opacity only.
+// - The whole layer drifts sideways (±8%) on a 36s mirrored loop, ~6px/s on desktop; transform + opacity only.
 // - Pauses off-screen and in hidden tabs. Reduced motion: frame 1, static.
 import Image from "next/image";
 import { motion, useInView, useReducedMotion } from "motion/react";
@@ -59,11 +59,11 @@ export function SkySequence({
     <div ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}>
       <motion.div
         className="absolute inset-0"
-        // A visible, steady drift: clouds travel ~8% of the width and back (mirrored, so the
+        // A visible, steady drift: clouds travel ~16% of the width and back (mirrored, so the
         // loop never jumps), with a gentle rise. Scaled to 1.2 so the edges never show.
-        initial={{ scale: 1.2, x: "4%", y: "0%" }}
-        animate={running ? { x: ["4%", "-4%"], y: ["0%", "-1.5%"] } : undefined}
-        transition={{ duration: 45, ease: ease.inOut, repeat: Infinity, repeatType: "mirror" }}
+        initial={{ scale: 1.2, x: "8%", y: "0%" }}
+        animate={running ? { x: ["8%", "-8%"], y: ["0%", "-2%"] } : undefined}
+        transition={{ duration: 36, ease: "easeInOut", repeat: Infinity, repeatType: "mirror" }}
       >
         {FRAMES.map((src, i) => {
           const isCurrent = i === current;
