@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
+import { allowByIp } from "@/lib/rate-limit";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 import { DETAILS_MAX_LENGTH, REPORT_REASONS, type ReportReason } from "./reasons";
@@ -89,7 +90,7 @@ export async function reportLink(
 
   const limited = reporterId
     ? await userOverLimit(admin, reporterId)
-    : ipOverLimit(clientIp(requestHeaders));
+    : !(await allowByIp("report"));
   if (limited) {
     return fail("You've sent a lot of reports in the last hour. Try again a bit later.");
   }
@@ -141,30 +142,4 @@ async function userOverLimit(admin: Admin, reporterId: string): Promise<boolean>
   return (count ?? 0) >= REPORTS_PER_HOUR;
 }
 
-/**
- * Reporters without a session: an in-memory window per IP. The IP is never stored in the DB.
- * Per server instance and reset on restart, so it is a speed bump, not a guarantee.
- */
-const recentByIp = new Map<string, number[]>();
-
-function ipOverLimit(ip: string): boolean {
-  const now = Date.now();
-  if (recentByIp.size > 10_000) {
-    for (const [key, times] of recentByIp) {
-      if (times.every((t) => now - t >= HOUR_MS)) recentByIp.delete(key);
-    }
-  }
-  const times = (recentByIp.get(ip) ?? []).filter((t) => now - t < HOUR_MS);
-  if (times.length >= REPORTS_PER_HOUR) {
-    recentByIp.set(ip, times);
-    return true;
-  }
-  times.push(now);
-  recentByIp.set(ip, times);
-  return false;
-}
-
-function clientIp(requestHeaders: Headers): string {
-  const forwarded = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || requestHeaders.get("x-real-ip") || "unknown";
-}
+// Reporters without a session are limited per salted IP hash in Postgres (lib/rate-limit.ts).

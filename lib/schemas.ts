@@ -5,15 +5,20 @@ export const MAX_URL_LENGTH = 2048;
 
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
+const TOO_LONG = `Links can be at most ${MAX_URL_LENGTH} characters.`;
+
 /**
  * A destination link. Accepts "example.com/page" by assuming https.
  * Only http(s) to a real domain: no javascript:, data:, IPs or localhost.
+ * The output is normalised to ASCII (punycode host, percent-encoded path), because
+ * a non-ASCII Location header can't be sent and would make the redirect a 500.
  */
 export const destinationUrl = z
   .string()
   .trim()
   .min(1, "Paste a link to shorten.")
-  .max(MAX_URL_LENGTH, `Links can be at most ${MAX_URL_LENGTH} characters.`)
+  .max(MAX_URL_LENGTH, TOO_LONG)
+  .refine((value) => !/\s/.test(value), "Links can't contain spaces.")
   .transform((value) => (HAS_SCHEME.test(value) ? value : `https://${value}`))
   .pipe(
     z.url({
@@ -21,7 +26,10 @@ export const destinationUrl = z
       hostname: z.regexes.domain,
       error: "Enter a full web address, like https://example.com/page.",
     }),
-  );
+  )
+  .transform((value) => new URL(value).href)
+  // Percent-encoding can lengthen the link, so check again against the DB limit.
+  .pipe(z.string().max(MAX_URL_LENGTH, TOO_LONG));
 
 /** Custom alias: lowercase letters, digits and inner hyphens, 3–32 chars. Empty means "pick one for me". */
 export const ALIAS_MAX_LENGTH = 32;
