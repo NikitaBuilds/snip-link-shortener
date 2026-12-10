@@ -6,7 +6,7 @@ import { stagger } from "@/lib/motion";
 
 // Paper "Landing v1" › 5 Footer. Only links to routes that exist.
 const link =
-  "underline decoration-transparent decoration-1 underline-offset-2 transition-[text-decoration-color,text-underline-offset] duration-120 ease-out hover:decoration-current hover:underline-offset-4";
+  "transition-opacity duration-120 ease-out hover:opacity-60";
 
 export function SiteFooter() {
   return (

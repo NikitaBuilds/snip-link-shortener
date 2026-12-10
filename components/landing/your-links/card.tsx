@@ -146,7 +146,7 @@ function FrontFace({
 }
 
 const actionClass =
-  "rounded-sm text-[15px] leading-[18px] text-navy underline decoration-1 underline-offset-4 transition-[text-underline-offset] duration-[120ms] hover:underline-offset-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy";
+  "rounded-sm text-[15px] leading-[18px] text-navy transition-opacity duration-[120ms] hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy";
 
 function CopyAction({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);

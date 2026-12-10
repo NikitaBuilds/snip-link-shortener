@@ -4,7 +4,7 @@
 // (public/sky/seq/1..5.webp) so the clouds seem to drift. Spec: design/motion-spec.md.
 // - Ping-pong order (1→5→1) so the loop never jumps.
 // - The new frame fades in over the old one (old stays opaque), so brightness never dips.
-// - A very slow scale breath on the whole layer; transform + opacity only.
+// - The whole layer drifts sideways (±4%) on a 45s mirrored loop; transform + opacity only.
 // - Pauses off-screen and in hidden tabs. Reduced motion: frame 1, static.
 import Image from "next/image";
 import { motion, useInView, useReducedMotion } from "motion/react";
@@ -14,8 +14,9 @@ import { cn } from "@/lib/utils";
 
 const FRAMES = [1, 2, 3, 4, 5].map((n) => `/sky/seq/${n}.webp`);
 const ORDER = [0, 1, 2, 3, 4, 3, 2, 1]; // ping-pong, then repeats
-const HOLD_MS = 2600;
-const FADE_S = 2.4;
+// Near-continuous morph: each frame fades in over 3.5s and holds only 1s.
+const HOLD_MS = 1000;
+const FADE_S = 3.5;
 
 export function SkySequence({
   className,
@@ -58,10 +59,11 @@ export function SkySequence({
     <div ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}>
       <motion.div
         className="absolute inset-0"
-        // A slow breath + drift, scaled past the edges so they never show.
-        initial={{ scale: 1.03 }}
-        animate={running ? { scale: [1.03, 1.06, 1.03], x: ["0%", "-1.2%", "0%"] } : undefined}
-        transition={{ duration: 32, ease: ease.inOut, repeat: Infinity }}
+        // A visible, steady drift: clouds travel ~8% of the width and back (mirrored, so the
+        // loop never jumps), with a gentle rise. Scaled to 1.2 so the edges never show.
+        initial={{ scale: 1.2, x: "4%", y: "0%" }}
+        animate={running ? { x: ["4%", "-4%"], y: ["0%", "-1.5%"] } : undefined}
+        transition={{ duration: 45, ease: ease.inOut, repeat: Infinity, repeatType: "mirror" }}
       >
         {FRAMES.map((src, i) => {
           const isCurrent = i === current;

@@ -138,7 +138,7 @@ export function HeroResult({
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="relative rounded-sm font-display leading-[1.11] font-light tracking-[-0.03em] whitespace-nowrap text-navy decoration-1 underline-offset-[6px] transition-[text-decoration-color] duration-[120ms] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
+        className="relative rounded-sm font-display leading-[1.11] font-light tracking-[-0.03em] whitespace-nowrap text-navy transition-opacity duration-[120ms] hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
         style={{ fontSize: fitSize(display.length + current.code.length, 72, 0.44) }}
       >
         <span className="sr-only">{`${display}${current.code}`}</span>
@@ -260,7 +260,7 @@ function CopyButton({ state, onCopy }: { state: CopyState; onCopy: () => void })
           "inline-flex items-center gap-1 [grid-area:1/1] " +
           (copied
             ? "font-semibold text-navy"
-            : "text-slate underline decoration-1 underline-offset-4 transition-[text-underline-offset] duration-[120ms] hover:underline-offset-[6px]") +
+            : "text-slate transition-opacity duration-[120ms] hover:opacity-60") +
           (state === "auto" ? " opacity-0" : "")
         }
       >

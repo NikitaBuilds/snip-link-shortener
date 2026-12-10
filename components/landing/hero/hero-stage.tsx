@@ -100,7 +100,7 @@ function HeroEmpty({
 }
 
 const footLink =
-  "rounded-sm decoration-1 underline-offset-4 transition-[text-underline-offset] duration-[120ms] hover:underline-offset-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy";
+  "rounded-sm transition-opacity duration-[120ms] hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy";
 
 function HeroFoot({
   hasResult,
@@ -123,13 +123,13 @@ function HeroFoot({
         >
           {hasResult ? (
             <>
-              <button type="button" onClick={onShortenAnother} className={`${footLink} hover:underline`}>
+              <button type="button" onClick={onShortenAnother} className={`${footLink}`}>
                 Shorten another
               </button>
               <Dot />
               <span>Saved in this browser</span>
               <Dot />
-              <NextLink href="/dashboard" className={`${footLink} font-semibold text-navy underline`}>
+              <NextLink href="/dashboard" className={`${footLink} font-semibold text-navy`}>
                 See your links
               </NextLink>
             </>

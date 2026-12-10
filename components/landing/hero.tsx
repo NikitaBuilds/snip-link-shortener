@@ -24,13 +24,13 @@ export function Hero() {
         <div className="flex items-center gap-6 text-[15px] leading-[18px] sm:gap-9">
           <a
             href="#pricing"
-            className="rounded-sm font-medium text-slate decoration-1 underline-offset-4 transition-[text-underline-offset] duration-[120ms] hover:underline hover:underline-offset-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
+            className="rounded-sm font-medium text-slate transition-opacity duration-[120ms] hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
           >
             Pricing
           </a>
           <NextLink
             href="/dashboard"
-            className="rounded-sm font-semibold text-navy underline decoration-1 underline-offset-4 transition-[text-underline-offset] duration-[120ms] hover:underline-offset-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
+            className="rounded-sm font-semibold text-navy transition-opacity duration-[120ms] hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
           >
             Your links
           </NextLink>

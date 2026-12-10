@@ -106,7 +106,7 @@ export function YourLinksPanel() {
             {queue.length} {queue.length === 1 ? "link" : "links"} in this browser ·{" "}
             <NextLink
               href="/dashboard"
-              className="font-semibold text-navy underline decoration-1 underline-offset-4 transition-[text-underline-offset] duration-[120ms] hover:underline-offset-[6px]"
+              className="font-semibold text-navy transition-opacity duration-[120ms] hover:opacity-60"
             >
               See them all
             </NextLink>

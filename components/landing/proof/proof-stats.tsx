@@ -38,7 +38,7 @@ export function ProofStats() {
 
   return (
     <div className="flex w-full flex-col items-center gap-16 md:gap-24" aria-busy={site.isPending}>
-      <div ref={counterRef} className="flex flex-col items-center gap-4.5 text-center">
+      <div ref={counterRef} className="flex flex-col items-center gap-9 text-center md:gap-12">
         <BigCounter
           count={links}
           failed={siteFailed}
