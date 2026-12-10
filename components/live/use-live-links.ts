@@ -84,13 +84,6 @@ function applyUpdate(queryClient: QueryClient, link: Link): boolean {
   return clicksMoved;
 }
 
-function applyDelete(queryClient: QueryClient, id: string) {
-  queryClient.setQueryData<Link[]>(linkKeys.all, (old) => old?.filter((l) => l.id !== id));
-  if (queryClient.getQueryData(linkKeys.one(id)) !== undefined) {
-    queryClient.setQueryData<Link | null>(linkKeys.one(id), null);
-  }
-}
-
 const linksSource = createLiveSource<LiveLinksState>(
   { status: "offline", userId: null },
   ({ queryClient, set }) => {
@@ -149,15 +142,9 @@ const linksSource = createLiveSource<LiveLinksState>(
             }
           },
         )
-        // DELETE can't be filtered: Postgres only ships the primary key of a
-        // deleted row. Removing an id we don't hold is a no-op.
-        .on<Link>(
-          "postgres_changes",
-          { event: "DELETE", schema: "public", table: "links" },
-          (payload) => {
-            if (typeof payload.old.id === "string") applyDelete(queryClient, payload.old.id);
-          },
-        )
+        // No DELETE listener: the publication ships only inserts and updates
+        // (DELETEs bypass RLS). A link deleted elsewhere drops out on the next
+        // refetch: tab becoming visible (watchWindow below) or a channel rejoin.
         .subscribe((state) => {
           if (gen !== generation) return;
           if (state === "SUBSCRIBED") {

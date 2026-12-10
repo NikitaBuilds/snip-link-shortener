@@ -1,5 +1,6 @@
 import { after, connection, type NextRequest } from "next/server";
 import { createAdminClient, createPublicClient } from "@/utils/supabase/admin";
+import { siteUrl } from "@/lib/site-url";
 
 /** Link-preview fetchers and crawlers: they follow the redirect but aren't clicks. */
 const BOT_UA =
@@ -37,24 +38,29 @@ const NOT_FOUND_PATH = "/_nf/missing";
  * route handlers, so fetch the rendered not-found page and return it as a 404.
  * Only runs on a miss: the redirect path never pays for it.
  */
-async function notFoundPage(request: NextRequest): Promise<Response> {
+async function notFoundPage(): Promise<Response> {
   const headers = { "Cache-Control": "private, no-store" };
-  try {
-    const page = await fetch(new URL(NOT_FOUND_PATH, request.nextUrl.origin), {
-      cache: "no-store",
-      redirect: "manual",
-      signal: AbortSignal.timeout(3000),
-    });
-    const type = page.headers.get("content-type") ?? "";
-    if (page.status === 404 && type.startsWith("text/html")) {
-      return new Response(page.body, {
-        status: 404,
-        headers: { ...headers, "Content-Type": type },
+  // Our own origin from SITE_URL, never request.nextUrl.origin: that comes from
+  // the Host header, so a forged Host would make the server fetch any origin.
+  const origin = siteUrl();
+  if (origin) {
+    try {
+      const page = await fetch(new URL(NOT_FOUND_PATH, origin), {
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(3000),
       });
+      const type = page.headers.get("content-type") ?? "";
+      if (page.status === 404 && type.startsWith("text/html")) {
+        return new Response(page.body, {
+          status: 404,
+          headers: { ...headers, "Content-Type": type },
+        });
+      }
+      await page.body?.cancel();
+    } catch (error) {
+      console.error("not-found page fetch failed", error);
     }
-    await page.body?.cancel();
-  } catch (error) {
-    console.error("not-found page fetch failed", error);
   }
   return new Response("Not found", {
     status: 404,
@@ -70,7 +76,16 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/[code]">) {
     p_code: code,
   });
   if (error) console.error("resolve_link failed", error);
-  if (typeof url !== "string") return notFoundPage(request);
+  if (typeof url !== "string") return notFoundPage();
+
+  // Older rows may hold non-ASCII (an IDN host or a raw path), which a Location
+  // header can't carry. Normalise to ASCII; an unparseable URL is treated as a miss.
+  let location: string;
+  try {
+    location = new URL(url).href;
+  } catch {
+    return notFoundPage();
+  }
 
   const userAgent = request.headers.get("user-agent") ?? "";
   if (request.method === "GET" && !BOT_UA.test(userAgent)) {
@@ -93,6 +108,6 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/[code]">) {
   // click counting and ignore later edits or deactivation.
   return new Response(null, {
     status: 307,
-    headers: { Location: url, "Cache-Control": "private, no-store" },
+    headers: { Location: location, "Cache-Control": "private, no-store" },
   });
 }

@@ -13,6 +13,7 @@ import {
   slugifyTitle,
 } from "@/lib/alias";
 import { EXPIRY_OPTIONS, createLinkSchema, customAlias, destinationUrl, type CreateLinkInput } from "@/lib/schemas";
+import { allowByIp } from "@/lib/rate-limit";
 import { safeFetchHtml } from "@/lib/safe-fetch";
 import { generateCode, isReservedCode } from "@/lib/short-code";
 import { createClient } from "@/utils/supabase/server";
@@ -104,6 +105,10 @@ export async function createLink(input: CreateLinkInput): Promise<CreateLinkResu
       );
     }
   } else {
+    // Each new session is a new user with a fresh link budget, so cap them per IP.
+    if (!(await allowByIp("newSession"))) {
+      return fail("rate_limited", "Too many new sessions from your network. Try again a bit later.");
+    }
     const { data, error } = await supabase.auth.signInAnonymously();
     if (error || !data.user) {
       console.error("signInAnonymously failed", error);
@@ -130,8 +135,7 @@ export async function createLink(input: CreateLinkInput): Promise<CreateLinkResu
         suggestions: await freeAlternatives(supabase, alias),
       });
     }
-    console.error("insert link failed", error);
-    return fail("unknown", "Couldn't save the link. Try again.");
+    return insertFailed(error);
   }
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -139,12 +143,21 @@ export async function createLink(input: CreateLinkInput): Promise<CreateLinkResu
     if (isReservedCode(code)) continue;
     const { data, error } = await insert(code);
     if (!error && data) return { ok: true, link: toLink(data) };
-    if (error?.code !== UNIQUE_VIOLATION) {
-      console.error("insert link failed", error);
-      return fail("unknown", "Couldn't save the link. Try again.");
-    }
+    if (error?.code !== UNIQUE_VIOLATION) return insertFailed(error);
   }
   return fail("no_free_code", "Couldn't find a free short code. Try again.");
+
+  /** The links_enforce_rules trigger backs up the checks above; map its errors. */
+  function insertFailed(error: { code?: string; message?: string } | null): CreateLinkResult {
+    if (error?.message === "rate_limited") {
+      return fail("rate_limited", `You've made ${LINKS_PER_HOUR} links in the last hour. Try again a bit later.`);
+    }
+    if (error?.message === "invalid_url") {
+      return fail("invalid_url", "Enter a full web address, like https://example.com/page.", { field: "url" });
+    }
+    console.error("insert link failed", error);
+    return fail("unknown", "Couldn't save the link. Try again.");
+  }
 }
 
 /** Counts the caller's own links from the last hour (RLS scopes the count to them). */
@@ -196,6 +209,8 @@ export type CheckAliasResult =
 /** Is this custom alias usable right now? Suggestions are verified free. */
 export async function checkAlias(alias: string): Promise<CheckAliasResult> {
   const value = String(alias ?? "").trim().toLowerCase().slice(0, 64);
+  // Over the per-IP limit: don't hit the database; creation stays the judge of "taken".
+  if (!(await allowByIp("checkAlias"))) return { available: true };
   const problem = aliasProblem(value);
   const supabase = await createClient();
 
@@ -235,7 +250,9 @@ export async function suggestName(url: string): Promise<SuggestNameResult> {
 
   let titleCandidates: string[] = [];
   const parsed = destinationUrl.safeParse(String(url ?? ""));
-  if (parsed.success) {
+  // The page fetch is the expensive, outward-facing part: it's what the per-IP limit guards.
+  // Over the limit, skip it and fall through to a random name.
+  if (parsed.success && (await allowByIp("suggestName"))) {
     try {
       const page = await safeFetchHtml(parsed.data);
       const title = extractTitle(page.html);
