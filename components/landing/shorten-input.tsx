@@ -98,7 +98,9 @@ export function ShortenInput({
     setLocalError(null);
     const result = await shorten({ url: value, expiresIn: "never", source }).catch(() => null);
     if (result?.ok) {
-      setValue("");
+      // The hero swaps to its result (and remounts a fresh input later), so it keeps its
+      // text for the hand-off; the footer stays on screen and clears.
+      if (size !== "hero") setValue("");
       onShortened?.(result.link);
     }
   }

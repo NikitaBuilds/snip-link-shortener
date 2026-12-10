@@ -69,7 +69,8 @@ function HeroEmpty({
       className="flex w-full flex-col items-center [grid-area:stack]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: dur.s, ease: ease.in } }}
+      // Out fast: the result takes over the same spots (the typed link shrinks in place).
+      exit={{ opacity: 0, transition: { duration: 0.14, ease: ease.in } }}
       transition={
         reduce
           ? { duration: dur.xs }
